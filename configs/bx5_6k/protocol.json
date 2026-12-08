@@ -1,0 +1,120 @@
+{
+  "protocol": {
+    "id": "bx5_6k",
+    "name": "BX-5(M) K/6K",
+    "version": "4.2",
+    "description": "Shanghai Onbon BX-5(M)K/6K user communication protocol"
+  },
+  "framing": {
+    "sync": { "byte": "0xA5", "repeat": 8, "allow_short": true },
+    "terminator": "0x5A",
+    "max_frame_size": 65536,
+    "escape": {
+      "enabled": true,
+      "rules": [
+        { "source": "0xA5", "replacement": ["0xA6", "0x02"] },
+        { "source": "0xA6", "replacement": ["0xA6", "0x01"] },
+        { "source": "0x5A", "replacement": ["0x5B", "0x02"] },
+        { "source": "0x5B", "replacement": ["0x5B", "0x01"] }
+      ]
+    }
+  },
+  "header_fields": [
+    { "name": "dst_addr", "type": "u16", "endian": "little", "default": 1 },
+    { "name": "src_addr", "type": "u16", "endian": "little", "default": 32768 },
+    { "name": "reserved", "type": "bytes", "length": 3, "default": "000000" },
+    { "name": "option", "type": "u8", "default": 0 },
+    { "name": "barcode", "type": "bytes", "length": 16, "when": { "field": "option", "bit_set": 1 } },
+    { "name": "check_mode", "type": "u8", "default": 0 },
+    { "name": "display_mode", "type": "u8", "default": 0 },
+    { "name": "device_type", "type": "u8", "default": 81 },
+    { "name": "protocol_version", "type": "u8", "default": 2 },
+    { "name": "data_len", "type": "u16", "endian": "little", "default": 0 }
+  ],
+  "message_prefix": [
+    { "name": "cmd_group", "type": "u8", "role": "group" },
+    { "name": "cmd", "type": "u8", "role": "command" },
+    { "name": "status", "type": "u8", "role": "status", "request_default": 1, "response_default": 0 },
+    { "name": "reserved", "type": "bytes", "length": 2, "default": "0000" }
+  ],
+  "checksum": {
+    "mode_field": "check_mode",
+    "bytes": 2,
+    "modes": {
+      "0": "crc16_modbus",
+      "1": "sum16",
+      "2": "none"
+    }
+  },
+  "commands": [
+    { "name": "ack", "group": "0xA0", "command": "0x00", "direction": "response", "fields": [] },
+    { "name": "nack", "group": "0xA0", "command": "0x01", "direction": "response", "fields": [] },
+
+    { "name": "format", "group": "0xA1", "command": "0x00", "direction": "request", "fields": [], "responses": ["ack", "nack"] },
+    { "name": "delete_file", "group": "0xA1", "command": "0x01", "direction": "request", "fields": [
+      { "name": "file_number", "type": "u16", "endian": "little" },
+      { "name": "file_names", "type": "array", "element_type": "bytes", "element_length": 4, "count_from": "file_number", "default": [] }
+    ], "responses": ["ack", "nack"] },
+    { "name": "query_controller_status", "group": "0xA1", "command": "0x02", "direction": "request", "fields": [], "responses": ["query_controller_status_response"] },
+    { "name": "query_controller_status_response", "group": "0xA1", "command": "0x02", "direction": "response", "fields": [
+      { "name": "on_off", "type": "enum", "base": "u8", "values": { "on": 1, "off": 2 } },
+      { "name": "brightness", "type": "u8" },
+      { "name": "year_low", "type": "bcd" },
+      { "name": "year_high", "type": "bcd" },
+      { "name": "month", "type": "bcd" },
+      { "name": "day", "type": "bcd" },
+      { "name": "weekday", "type": "u8" },
+      { "name": "hour", "type": "bcd" },
+      { "name": "minute", "type": "bcd" },
+      { "name": "second", "type": "bcd" },
+      { "name": "program_num", "type": "u8" },
+      { "name": "file_name", "type": "bytes", "length": 4 },
+      { "name": "special_dyna_area", "type": "u8" },
+      { "name": "page_num", "type": "u8" },
+      { "name": "dyna_area_num", "type": "u8" },
+      { "name": "dyna_area_ids", "type": "array", "element_type": "u8", "count_from": "dyna_area_num", "default": [] },
+      { "name": "barcode", "type": "bytes", "length": 16 },
+      { "name": "custom_id", "type": "bytes", "length": 12 }
+    ] },
+
+    { "name": "start_write_file", "group": "0xA1", "command": "0x05", "direction": "request", "fields": [
+      { "name": "overwrite", "type": "u8", "min": 0, "max": 1 },
+      { "name": "file_name", "type": "bytes", "length": 4 },
+      { "name": "file_length", "type": "u32", "endian": "little" }
+    ], "responses": ["ack", "nack"] },
+    { "name": "write_file", "group": "0xA1", "command": "0x06", "direction": "request", "fields": [
+      { "name": "file_name", "type": "bytes", "length": 4 },
+      { "name": "last_block_flag", "type": "u8", "min": 0, "max": 1 },
+      { "name": "block_num", "type": "u16", "endian": "little" },
+      { "name": "block_len", "type": "u16", "endian": "little" },
+      { "name": "block_addr", "type": "u32", "endian": "little" },
+      { "name": "data", "type": "bytes", "length_from": "block_len" }
+    ], "responses": ["write_file_response"] },
+    { "name": "write_file_response", "group": "0xA1", "command": "0x06", "direction": "response", "fields": [
+      { "name": "block_addr", "type": "u32", "endian": "little" }
+    ] },
+
+    { "name": "ping", "group": "0xA2", "command": "0x00", "direction": "request", "fields": [], "responses": ["ack", "nack"] },
+    { "name": "system_reset", "group": "0xA2", "command": "0x01", "direction": "request", "fields": [], "responses": ["ack", "nack"] },
+    { "name": "set_time", "group": "0xA2", "command": "0x03", "direction": "request", "fields": [
+      { "name": "year_low", "type": "bcd" },
+      { "name": "year_high", "type": "bcd" },
+      { "name": "month", "type": "bcd" },
+      { "name": "day", "type": "bcd" },
+      { "name": "hour", "type": "bcd" },
+      { "name": "minute", "type": "bcd" },
+      { "name": "second", "type": "bcd" },
+      { "name": "weekday", "type": "u8", "min": 1, "max": 7 }
+    ], "responses": ["ack", "nack"] },
+    { "name": "set_screen_id", "group": "0xA2", "command": "0x06", "direction": "request", "fields": [
+      { "name": "screen_id", "type": "u16", "endian": "little", "min": 0, "max": 32767 }
+    ], "responses": ["ack", "nack"] },
+    { "name": "read_screen_id", "group": "0xA2", "command": "0x07", "direction": "request", "fields": [], "responses": ["read_screen_id_response"] },
+    { "name": "read_screen_id_response", "group": "0xA2", "command": "0x07", "direction": "response", "fields": [
+      { "name": "screen_id", "type": "u16", "endian": "little" }
+    ] }
+  ],
+  "options": {
+    "allow_unknown_command": true
+  }
+}

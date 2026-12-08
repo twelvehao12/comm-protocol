@@ -1,0 +1,94 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "pc-debug",
+      "displayName": "PC Debug",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/pc-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "PROTO_BUILD_TOML": "ON",
+        "PROTO_BUILD_JSON": "ON",
+        "PROTO_BUILD_APP": "ON",
+        "PROTO_BUILD_TESTS": "ON",
+        "PROTO_BUILD_EXAMPLES": "ON"
+      }
+    },
+    {
+      "name": "pc-release",
+      "displayName": "PC Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/pc-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PROTO_BUILD_TOML": "ON",
+        "PROTO_BUILD_JSON": "ON",
+        "PROTO_BUILD_APP": "ON",
+        "PROTO_BUILD_TESTS": "OFF",
+        "PROTO_BUILD_EXAMPLES": "OFF"
+      }
+    },
+    {
+      "name": "rv1126b-release",
+      "displayName": "RV1126B Release (set toolchain variables first)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/rv1126b-release",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/rv1126b.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "PROTO_BUILD_TOML": "ON",
+        "PROTO_BUILD_JSON": "ON",
+        "PROTO_BUILD_APP": "ON",
+        "PROTO_BUILD_TESTS": "OFF",
+        "PROTO_BUILD_EXAMPLES": "OFF"
+      }
+    },
+    {
+      "name": "pc-toml-only",
+      "displayName": "PC TOML-only (no Boost.JSON)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/pc-toml-only",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "PROTO_BUILD_TOML": "ON",
+        "PROTO_BUILD_JSON": "OFF",
+        "PROTO_BUILD_APP": "ON",
+        "PROTO_BUILD_TESTS": "OFF",
+        "PROTO_BUILD_EXAMPLES": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "pc-debug",
+      "configurePreset": "pc-debug"
+    },
+    {
+      "name": "pc-release",
+      "configurePreset": "pc-release"
+    },
+    {
+      "name": "rv1126b-release",
+      "configurePreset": "rv1126b-release"
+    },
+    {
+      "name": "pc-toml-only",
+      "configurePreset": "pc-toml-only"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "pc-debug",
+      "configurePreset": "pc-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

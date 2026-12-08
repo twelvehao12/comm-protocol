@@ -1,0 +1,15 @@
+/build/
+cmake-build-*/
+.vscode/
+.idea/
+*.user
+*.suo
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.lib
+*.so
+*.dll
+*.exe

@@ -1,0 +1,77 @@
+{
+  "protocol": {
+    "id": "custom_rs485_demo",
+    "name": "Custom RS485 Demo Protocol",
+    "version": "1.0"
+  },
+  "framing": {
+    "sync": ["0x7E"],
+    "terminator": "0x7F",
+    "max_frame_size": 4096,
+    "escape": {
+      "enabled": true,
+      "rules": [
+        { "source": "0x7E", "replacement": ["0x7D", "0x5E"] },
+        { "source": "0x7F", "replacement": ["0x7D", "0x5F"] },
+        { "source": "0x7D", "replacement": ["0x7D", "0x5D"] }
+      ]
+    }
+  },
+  "header_fields": [
+    { "name": "device_address", "type": "u8", "default": 1 },
+    { "name": "flags", "type": "u8", "default": 0 },
+    { "name": "session_id", "type": "u16", "endian": "little", "when": { "field": "flags", "bit_set": 1 } },
+    { "name": "check_mode", "type": "u8", "default": 0 },
+    { "name": "data_len", "type": "u16", "endian": "little", "default": 0 }
+  ],
+  "message_prefix": [
+    { "name": "group", "type": "u8", "role": "group" },
+    { "name": "command", "type": "u8", "role": "command" },
+    { "name": "status", "type": "u8", "role": "status", "request_default": 0, "response_default": 0 },
+    { "name": "reserved", "type": "u8", "default": 0 }
+  ],
+  "checksum": {
+    "mode_field": "check_mode",
+    "bytes": 2,
+    "modes": { "0": "crc16_modbus" }
+  },
+  "commands": [
+    {
+      "name": "read_register",
+      "group": "0x10",
+      "command": "0x01",
+      "direction": "request",
+      "fields": [
+        { "name": "register_address", "type": "u16", "endian": "little" },
+        { "name": "count", "type": "u8", "min": 1, "max": 32 }
+      ],
+      "responses": ["read_register_response"]
+    },
+    {
+      "name": "read_register_response",
+      "group": "0x10",
+      "command": "0x01",
+      "direction": "response",
+      "fields": [
+        { "name": "count", "type": "u8", "min": 1, "max": 32 },
+        { "name": "values", "type": "array", "element_type": "u16", "endian": "little", "count_from": "count" }
+      ]
+    },
+    {
+      "name": "write_registers",
+      "group": "0x10",
+      "command": "0x02",
+      "direction": "request",
+      "fields": [
+        { "name": "register_address", "type": "u16", "endian": "little" },
+        { "name": "meta", "type": "struct", "fields": [
+          { "name": "version", "type": "u8" },
+          { "name": "flags", "type": "bitfield", "length": 1, "bits": { "volatile": 0, "persist": 1 } }
+        ]},
+        { "name": "count", "type": "u8", "min": 1, "max": 32 },
+        { "name": "values", "type": "array", "element_type": "u16", "endian": "little", "count_from": "count" }
+      ]
+    }
+  ],
+  "options": { "allow_unknown_command": true }
+}

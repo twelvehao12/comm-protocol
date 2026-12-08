@@ -1,0 +1,428 @@
+# Protocol schema for comm-protocol. TOML and JSON map to the same ProtocolDefinition.
+[protocol]
+id = "bx5_6k"
+name = "BX-5(M) K/6K"
+version = "4.2"
+description = "Shanghai Onbon BX-5(M)K/6K user communication protocol"
+
+[framing]
+terminator = 0x5A
+max_frame_size = 65536
+
+[framing.sync]
+byte = 0xA5
+repeat = 8
+allow_short = true
+
+[framing.escape]
+enabled = true
+
+[[framing.escape.rules]]
+source = 0xA5
+replacement = [0xA6, 0x02]
+
+[[framing.escape.rules]]
+source = 0xA6
+replacement = [0xA6, 0x01]
+
+[[framing.escape.rules]]
+source = 0x5A
+replacement = [0x5B, 0x02]
+
+[[framing.escape.rules]]
+source = 0x5B
+replacement = [0x5B, 0x01]
+
+[[header_fields]]
+name = "dst_addr"
+type = "u16"
+endian = "little"
+default = 1
+
+[[header_fields]]
+name = "src_addr"
+type = "u16"
+endian = "little"
+default = 32768
+
+[[header_fields]]
+name = "reserved"
+type = "bytes"
+length = 3
+default = "000000"
+
+[[header_fields]]
+name = "option"
+type = "u8"
+default = 0
+
+[[header_fields]]
+name = "barcode"
+type = "bytes"
+length = 16
+
+[header_fields.when]
+field = "option"
+bit_set = 1
+
+[[header_fields]]
+name = "check_mode"
+type = "u8"
+default = 0
+
+[[header_fields]]
+name = "display_mode"
+type = "u8"
+default = 0
+
+[[header_fields]]
+name = "device_type"
+type = "u8"
+default = 81
+
+[[header_fields]]
+name = "protocol_version"
+type = "u8"
+default = 2
+
+[[header_fields]]
+name = "data_len"
+type = "u16"
+endian = "little"
+default = 0
+
+[[message_prefix]]
+name = "cmd_group"
+type = "u8"
+role = "group"
+
+[[message_prefix]]
+name = "cmd"
+type = "u8"
+role = "command"
+
+[[message_prefix]]
+name = "status"
+type = "u8"
+role = "status"
+request_default = 1
+response_default = 0
+
+[[message_prefix]]
+name = "reserved"
+type = "bytes"
+length = 2
+default = "0000"
+
+[checksum]
+mode_field = "check_mode"
+bytes = 2
+
+[checksum.modes]
+0 = "crc16_modbus"
+1 = "sum16"
+2 = "none"
+
+[[commands]]
+name = "ack"
+group = 0xA0
+command = 0x00
+direction = "response"
+fields = []
+
+[[commands]]
+name = "nack"
+group = 0xA0
+command = 0x01
+direction = "response"
+fields = []
+
+[[commands]]
+name = "format"
+group = 0xA1
+command = 0x00
+direction = "request"
+fields = []
+responses = ["ack", "nack"]
+
+[[commands]]
+name = "delete_file"
+group = 0xA1
+command = 0x01
+direction = "request"
+responses = ["ack", "nack"]
+
+[[commands.fields]]
+name = "file_number"
+type = "u16"
+endian = "little"
+
+[[commands.fields]]
+name = "file_names"
+type = "array"
+element_type = "bytes"
+element_length = 4
+count_from = "file_number"
+default = []
+
+[[commands]]
+name = "query_controller_status"
+group = 0xA1
+command = 0x02
+direction = "request"
+fields = []
+responses = ["query_controller_status_response"]
+
+[[commands]]
+name = "query_controller_status_response"
+group = 0xA1
+command = 0x02
+direction = "response"
+
+[[commands.fields]]
+name = "on_off"
+type = "enum"
+base = "u8"
+
+[commands.fields.values]
+on = 1
+off = 2
+
+[[commands.fields]]
+name = "brightness"
+type = "u8"
+
+[[commands.fields]]
+name = "year_low"
+type = "bcd"
+
+[[commands.fields]]
+name = "year_high"
+type = "bcd"
+
+[[commands.fields]]
+name = "month"
+type = "bcd"
+
+[[commands.fields]]
+name = "day"
+type = "bcd"
+
+[[commands.fields]]
+name = "weekday"
+type = "u8"
+
+[[commands.fields]]
+name = "hour"
+type = "bcd"
+
+[[commands.fields]]
+name = "minute"
+type = "bcd"
+
+[[commands.fields]]
+name = "second"
+type = "bcd"
+
+[[commands.fields]]
+name = "program_num"
+type = "u8"
+
+[[commands.fields]]
+name = "file_name"
+type = "bytes"
+length = 4
+
+[[commands.fields]]
+name = "special_dyna_area"
+type = "u8"
+
+[[commands.fields]]
+name = "page_num"
+type = "u8"
+
+[[commands.fields]]
+name = "dyna_area_num"
+type = "u8"
+
+[[commands.fields]]
+name = "dyna_area_ids"
+type = "array"
+element_type = "u8"
+count_from = "dyna_area_num"
+default = []
+
+[[commands.fields]]
+name = "barcode"
+type = "bytes"
+length = 16
+
+[[commands.fields]]
+name = "custom_id"
+type = "bytes"
+length = 12
+
+[[commands]]
+name = "start_write_file"
+group = 0xA1
+command = 0x05
+direction = "request"
+responses = ["ack", "nack"]
+
+[[commands.fields]]
+name = "overwrite"
+type = "u8"
+min = 0
+max = 1
+
+[[commands.fields]]
+name = "file_name"
+type = "bytes"
+length = 4
+
+[[commands.fields]]
+name = "file_length"
+type = "u32"
+endian = "little"
+
+[[commands]]
+name = "write_file"
+group = 0xA1
+command = 0x06
+direction = "request"
+responses = ["write_file_response"]
+
+[[commands.fields]]
+name = "file_name"
+type = "bytes"
+length = 4
+
+[[commands.fields]]
+name = "last_block_flag"
+type = "u8"
+min = 0
+max = 1
+
+[[commands.fields]]
+name = "block_num"
+type = "u16"
+endian = "little"
+
+[[commands.fields]]
+name = "block_len"
+type = "u16"
+endian = "little"
+
+[[commands.fields]]
+name = "block_addr"
+type = "u32"
+endian = "little"
+
+[[commands.fields]]
+name = "data"
+type = "bytes"
+length_from = "block_len"
+
+[[commands]]
+name = "write_file_response"
+group = 0xA1
+command = 0x06
+direction = "response"
+
+[[commands.fields]]
+name = "block_addr"
+type = "u32"
+endian = "little"
+
+[[commands]]
+name = "ping"
+group = 0xA2
+command = 0x00
+direction = "request"
+fields = []
+responses = ["ack", "nack"]
+
+[[commands]]
+name = "system_reset"
+group = 0xA2
+command = 0x01
+direction = "request"
+fields = []
+responses = ["ack", "nack"]
+
+[[commands]]
+name = "set_time"
+group = 0xA2
+command = 0x03
+direction = "request"
+responses = ["ack", "nack"]
+
+[[commands.fields]]
+name = "year_low"
+type = "bcd"
+
+[[commands.fields]]
+name = "year_high"
+type = "bcd"
+
+[[commands.fields]]
+name = "month"
+type = "bcd"
+
+[[commands.fields]]
+name = "day"
+type = "bcd"
+
+[[commands.fields]]
+name = "hour"
+type = "bcd"
+
+[[commands.fields]]
+name = "minute"
+type = "bcd"
+
+[[commands.fields]]
+name = "second"
+type = "bcd"
+
+[[commands.fields]]
+name = "weekday"
+type = "u8"
+min = 1
+max = 7
+
+[[commands]]
+name = "set_screen_id"
+group = 0xA2
+command = 0x06
+direction = "request"
+responses = ["ack", "nack"]
+
+[[commands.fields]]
+name = "screen_id"
+type = "u16"
+endian = "little"
+min = 0
+max = 32767
+
+[[commands]]
+name = "read_screen_id"
+group = 0xA2
+command = 0x07
+direction = "request"
+fields = []
+responses = ["read_screen_id_response"]
+
+[[commands]]
+name = "read_screen_id_response"
+group = 0xA2
+command = 0x07
+direction = "response"
+
+[[commands.fields]]
+name = "screen_id"
+type = "u16"
+endian = "little"
+
+[options]
+allow_unknown_command = true

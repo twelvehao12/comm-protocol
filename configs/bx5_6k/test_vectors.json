@@ -1,0 +1,43 @@
+{
+  "source": "BX-5(M)K/6K Communication Protocol V4.2, sections 8.7 and 8.10, pages 27-28",
+  "vectors": [
+    {
+      "name": "ping_request_document_example",
+      "command": "ping",
+      "header": {
+        "device_type": 254,
+        "data_len": 5
+      },
+      "expected_hex": "A5 A5 A5 A5 A5 A5 A5 A5 01 00 00 80 00 00 00 00 00 00 FE 02 05 00 A2 00 01 00 00 68 F8 5A"
+    },
+    {
+      "name": "set_time_request_document_example",
+      "command": "set_time",
+      "header": {
+        "device_type": 254,
+        "data_len": 13
+      },
+      "data": {
+        "reserved": "0800",
+        "year_low": 13,
+        "year_high": 20,
+        "month": 1,
+        "day": 25,
+        "hour": 11,
+        "minute": 17,
+        "second": 26,
+        "weekday": 5
+      },
+      "expected_hex": "A5 A5 A5 A5 A5 A5 A5 A5 01 00 00 80 00 00 00 00 00 00 FE 02 0D 00 A2 03 01 08 00 13 20 01 25 11 17 26 05 B0 3F 5A"
+    },
+    {
+      "name": "format_request_document_example",
+      "command": "format",
+      "header": {
+        "device_type": 254,
+        "data_len": 5
+      },
+      "expected_hex": "A5 A5 A5 A5 A5 A5 A5 A5 01 00 00 80 00 00 00 00 00 00 FE 02 05 00 A1 00 01 00 00 2C F8 5A"
+    }
+  ]
+}
